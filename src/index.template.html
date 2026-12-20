@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="description" content="潮汐来信 · 琴岛四年 — 2026全国大学生人工智能应用实践大赛「我的校园」青岛山海互动WebGL作品">
+<title>潮汐来信 · 中国石油大学（华东）</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2356b4d8'/%3E%3Cstop offset='1' stop-color='%23193b68'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ccircle cx='44' cy='20' r='8' fill='%23ffe294'/%3E%3Cpath d='M8 42 Q20 34 32 42 T56 42' fill='none' stroke='%23fff8e8' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M12 52 Q24 46 36 52 T54 50' fill='none' stroke='%23b6e6f8' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root { --ink:#16243d; --paper:#f8f2e4; --gold:#ffd98a; --sea:#62b8d8; --bar:11vh; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; overflow:hidden; background:#0b1528; color:#fff;
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    touch-action:none; overscroll-behavior:none; user-select:none; -webkit-user-select:none; }
+  #stage { position:fixed; inset:0; width:100%; height:100%; display:block; }
+
+  #vignette { position:fixed; inset:0; z-index:2; pointer-events:none;
+    background:radial-gradient(ellipse at 50% 45%, transparent 56%, rgba(6,14,28,.52) 100%); }
+
+  /* 电影黑边 = 节奏信号：合拢 = "看"，打开 = "该你了" */
+  .bar { position:fixed; left:0; right:0; height:var(--bar); background:#050a14; pointer-events:none;
+    transition:transform .9s cubic-bezier(.65,0,.35,1); z-index:3; }
+  #barT { top:0; } #barB { bottom:0; }
+  body.play #barT { transform:translateY(-100%); }
+  body.play #barB { transform:translateY(100%); }
+
+  #act { position:fixed; left:5vw; top:calc(var(--bar) + 3vh); z-index:4; pointer-events:none;
+    opacity:0; transform:translateY(8px); transition:opacity 1s, transform 1s; text-shadow:0 2px 18px rgba(4,12,26,.68); }
+  #act.show { opacity:1; transform:none; }
+  #act b { display:inline-flex; align-items:center; gap:10px; font-size:clamp(11px,1.4vw,14px); letter-spacing:.38em; opacity:.88; font-weight:500; color:#d2eefb; }
+  #act b::after { content:''; display:inline-block; width:36px; height:1px; background:linear-gradient(90deg, rgba(255,217,138,.85), rgba(255,217,138,0)); }
+  #act span { display:block; font-family:"Songti SC","STSong","Noto Serif CJK SC",serif; font-size:clamp(22px,3.3vw,34px); letter-spacing:.16em; margin-top:5px;
+    background:linear-gradient(180deg, #ffffff 15%, #ffebc2 100%); -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 2px 14px rgba(5,12,28,.62)); }
+
+  #sub { position:fixed; left:0; right:0; bottom:calc(var(--bar) + 4vh); z-index:4; text-align:center;
+    pointer-events:none; font-family:"Songti SC","STSong","PingFang SC",serif; font-size:clamp(17px,2.3vw,24px); letter-spacing:.16em; padding:0 6vw;
+    color:#fffaf0; text-shadow:0 1px 3px rgba(4,10,22,.95), 0 4px 22px rgba(4,12,28,.85); min-height:1.5em; }
+
+  #hint { position:fixed; left:50%; bottom:calc(6vh + env(safe-area-inset-bottom)); z-index:4;
+    transform:translate(-50%,12px); opacity:0; transition:opacity .5s, transform .5s; pointer-events:none;
+    display:flex; align-items:center; gap:12px; padding:10px 20px 10px 12px; border-radius:999px;
+    background:linear-gradient(135deg, rgba(14,28,52,.72), rgba(10,20,40,.66)); backdrop-filter:blur(12px) saturate(1.3); -webkit-backdrop-filter:blur(12px) saturate(1.3);
+    border:1px solid rgba(255,226,168,.32); box-shadow:0 10px 30px rgba(4,10,24,.42), inset 0 1px 0 rgba(255,248,228,.2);
+    font-size:clamp(14px,1.8vw,17px); letter-spacing:.1em; white-space:nowrap; color:#fff8ea; }
+  #hint.show { opacity:1; transform:translate(-50%,0); }
+  #hint svg { width:34px; height:34px; transform:rotate(-90deg); flex:none; }
+  #hint circle { fill:none; stroke-width:3; }
+  #hintTrack { stroke:rgba(255,255,255,.22); }
+  #hintRing { stroke:var(--gold); stroke-linecap:round; stroke-dasharray:94.25; stroke-dashoffset:94.25; }
+
+  #counter { position:fixed; right:5vw; top:5vh; z-index:4; pointer-events:none; opacity:0; transition:opacity .5s;
+    font-size:clamp(14px,1.8vw,18px); letter-spacing:.2em; color:var(--gold); text-shadow:0 2px 10px rgba(0,0,0,.55); }
+  #counter.show { opacity:1; }
+
+  #iris { position:fixed; inset:0; z-index:6; pointer-events:none; display:none; }
+  #flash { position:fixed; inset:0; z-index:7; background:#fff8ec; opacity:0; pointer-events:none; transition:opacity .9s; }
+
+  .overlay { position:fixed; inset:0; z-index:8; display:flex; align-items:center; justify-content:center; }
+  #start { background:radial-gradient(ellipse at 50% 40%, rgba(24,54,88,.58), rgba(8,14,28,.92)); flex-direction:column; text-align:center; padding:6vw; }
+  #start h1 { font-weight:500; letter-spacing:.3em; font-size:clamp(24px,4.4vw,44px); margin:0 0 .4em; }
+  #start p { opacity:.78; line-height:1.9; letter-spacing:.08em; font-size:clamp(13px,1.7vw,16px); margin:0 0 2em; }
+  button.cta { font:inherit; color:var(--ink); background:var(--paper); border:none; border-radius:999px;
+    padding:12px 30px; font-size:clamp(14px,1.9vw,17px); letter-spacing:.26em; cursor:pointer;
+    box-shadow:0 0 0 3px rgba(255,255,255,.15), 0 10px 40px rgba(130,210,240,.25); }
+
+  #card { display:none; background:radial-gradient(ellipse at 50% 48%, rgba(12,26,48,.34), rgba(5,12,26,.64)); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); }
+  #card.show { display:flex; }
+  #card .paper { position:relative; width:min(88vw,468px); padding:38px 34px 28px;
+    background:linear-gradient(165deg, #fdf8ec 0%, #f7efdc 58%, #f1e5cd 100%); color:#1e2f4b;
+    border-radius:6px; box-shadow:0 0 0 1px rgba(196,158,92,.45), 0 0 0 4px rgba(24,42,72,.88), 0 32px 86px rgba(4,10,26,.58), inset 0 0 34px rgba(188,154,106,.16);
+    transform:rotate(-1.05deg); font-family:"Kaiti SC","STKaiti","KaiTi","Songti SC",serif; animation:unfold .9s cubic-bezier(.2,.9,.25,1.2);
+    max-height:88vh; overflow:auto; touch-action:pan-y; overscroll-behavior:contain; }
+  #card .paper::before { content:''; position:absolute; inset:9px; border:1px solid rgba(180,144,88,.34); border-radius:3px; pointer-events:none; }
+  #card .paper::after { content:'✦  TIDELETTER · UPC QINGDAO  ✦'; position:absolute; top:13px; right:18px;
+    font-family:Georgia,"Times New Roman",serif; font-size:9px; letter-spacing:.2em; color:rgba(136,104,64,.52); pointer-events:none; }
+  @keyframes unfold { from { transform:rotate(-1.05deg) scaleY(.05); opacity:0 } to { transform:rotate(-1.05deg) scaleY(1); opacity:1 } }
+  #card .paper p { margin:0 0 .68em; font-size:clamp(17px,2.4vw,21px); line-height:1.72; letter-spacing:.06em; }
+  #card .stamps { display:flex; gap:8px; justify-content:flex-end; margin:8px 0 4px; transform:rotate(3.5deg); }
+  #card .stamp { width:52px; height:52px; flex:none; border:2.2px solid #c6484b; color:#c6484b; border-radius:50%;
+    background:radial-gradient(circle, rgba(200,76,78,.06), transparent 70%); box-shadow:inset 0 0 0 2px rgba(198,72,75,.22);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; font-family:"PingFang SC",sans-serif;
+    font-size:9px; letter-spacing:.06em; opacity:.9; }
+  #card .stamp b { font-size:15px; letter-spacing:0; }
+  #card .stamp.dim { opacity:.28; border-style:dashed; box-shadow:none; }
+  #card .row { display:flex; justify-content:flex-end; align-items:center; flex-wrap:wrap; gap:8px; margin-top:16px; }
+
+  /* 顶部黑边内的小工具（山海地图 / 校园档案 / 配乐开关）：互动拍时隐藏 */
+  #tools { position:fixed; left:16px; top:calc((var(--bar) - 34px) / 2); z-index:5; display:flex; align-items:center; gap:9px; transition:opacity .5s; }
+  body.play #tools { opacity:0; pointer-events:none; }
+  .tool { width:34px; height:34px; padding:0; border-radius:50%; border:1px solid rgba(255,226,168,.28);
+    background:linear-gradient(145deg, rgba(20,42,72,.58), rgba(12,24,46,.54)); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    box-shadow:0 4px 14px rgba(4,10,24,.32), inset 0 1px 0 rgba(255,248,228,.18);
+    color:var(--paper); font:inherit; font-size:16px; line-height:1; cursor:pointer; opacity:.78;
+    transition:opacity .25s, background .25s, border-color .25s, transform .22s;
+    display:flex; align-items:center; justify-content:center; position:relative; }
+  .tool:hover, .tool:focus-visible { opacity:1; transform:translateY(-1px); background:linear-gradient(145deg, rgba(46,104,146,.72), rgba(22,52,86,.68)); border-color:rgba(255,222,148,.78); }
+  .tool svg { width:17px; height:17px; }
+  .tool.off { color:rgba(246,238,219,.5); }
+  .tool.off::after { content:''; position:absolute; left:7px; right:7px; top:50%; height:1.5px; background:currentColor; transform:rotate(-45deg); }
+  .brand-pill { display:inline-flex; align-items:center; gap:6px; padding:5px 14px; border-radius:999px; margin-left:4px;
+    background:linear-gradient(135deg, rgba(16,36,64,.56), rgba(10,22,42,.5)); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    border:1px solid rgba(255,224,164,.26); box-shadow:inset 0 1px 0 rgba(255,246,222,.16);
+    font-size:12px; letter-spacing:.16em; color:rgba(255,244,222,.88); pointer-events:none; }
+
+  button.ghost { font:inherit; color:var(--paper); background:transparent; border:1px solid rgba(246,238,219,.5); border-radius:999px;
+    padding:9px 20px; font-size:clamp(13px,1.6vw,15px); letter-spacing:.2em; cursor:pointer; }
+  button.ghost:hover { background:rgba(246,238,219,.1); }
+  #card .ghost { color:#1f304c; border-color:rgba(31,48,76,.38); }
+  #card .ghost:hover { background:rgba(31,48,76,.07); }
+
+  /* 终章手写区：写给毕业那天或寄往大海的话 */
+  #card .note { display:none; margin-top:12px; padding-top:12px; border-top:1px dashed rgba(31,48,76,.26); }
+  #card .note.show { display:block; animation:noteIn .9s ease both; }
+  @keyframes noteIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+  #card .paper .note-q { font-size:15px; opacity:.76; margin:0 0 8px; letter-spacing:.1em; }
+  #card .note textarea, #card .note input { display:block; width:100%; font:inherit; font-size:17px; line-height:1.5; color:#1f2f4a;
+    background:rgba(255,255,255,.62); border:1px solid rgba(31,48,76,.28); border-radius:6px; padding:8px 10px; outline:none; resize:none;
+    user-select:text; -webkit-user-select:text; touch-action:auto; }
+  #card .note textarea:focus, #card .note input:focus { border-color:#2d769e; background:#fff; }
+  #card .note-row { display:flex; gap:8px; margin-top:8px; }
+  #card .note-row input { flex:1; min-width:0; font-size:16px; }
+  #card .note-send { flex:none; font:inherit; font-size:16px; letter-spacing:.14em; color:#16243d; background:#ffd98a; border:none;
+    border-radius:999px; padding:8px 18px; cursor:pointer; box-shadow:0 0 0 2px rgba(22,36,61,.16), 0 6px 18px rgba(255,200,110,.35); }
+  #start .recv { max-width:min(86vw,520px); margin:-1.2em 0 1.8em; padding:10px 16px; border-radius:10px; line-height:1.7;
+    background:rgba(120,204,236,.15); border:1px solid rgba(160,224,248,.38); color:#e6f6ff; font-size:clamp(13px,1.7vw,15px); letter-spacing:.06em; }
+
+  @media (max-width:540px) {
+    .brand-pill { display:none; }
+    #card .paper { padding:24px 18px 18px; }
+    #card .stamps { gap:5px; } #card .stamp { width:44px; height:44px; }
+    #card .row .cta, #card .row .ghost { padding:9px 14px; letter-spacing:.14em; }
+  }
+
+  #debug { position:fixed; left:8px; top:8px; z-index:10; display:none; max-width:276px; max-height:92vh; overflow:auto; padding:8px; border-radius:8px;
+    background:rgba(6,14,28,.78); border:1px solid rgba(176,222,245,.22); font:12px/1.4 ui-monospace,Menlo,monospace; }
+  #debug.show { display:block; }
+  #debug button { font:inherit; display:block; width:100%; text-align:left; margin:2px 0; padding:3px 6px; border:none;
+    border-radius:4px; background:rgba(255,255,255,.08); color:#fff; cursor:pointer; }
+  #debug button.on { background:#2d769e; }
+</style>
+</head>
+<body>
+  <canvas id="stage" data-engine="three.js r187" width="1280" height="720"></canvas>
+  <div id="dockLayer" aria-hidden="true">
+    <div id="dockMist"></div>
+    <div id="dockAmber"></div>
+    <div id="dockSun"></div>
+    <canvas id="dockAtmo"></canvas>
+    <div id="dockGuard"></div>
+  </div>
+  <div id="vignette"></div>
+  <div class="bar" id="barT"></div>
+  <div class="bar" id="barB"></div>
+  <div id="act"><b id="actNo"></b><span id="actTitle"></span></div>
+  <div id="sub"></div>
+  <div id="hint">
+    <svg viewBox="0 0 34 34"><circle id="hintTrack" cx="17" cy="17" r="15"></circle><circle id="hintRing" cx="17" cy="17" r="15"></circle></svg>
+    <span id="hintText"></span>
+  </div>
+  <div id="counter"></div>
+  <div id="tools">
+    <button class="tool" id="mapBtn" aria-label="青岛山海校园地图" title="青岛山海校园地图 (M)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"></path><path d="M9 4v13.5M15 6.5V20"></path></svg>
+    </button>
+    <button class="tool" id="guideBtn" aria-label="山海校园档案" title="山海校园档案 (G)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path><path d="M8 7h8M8 11h6"></path></svg>
+    </button>
+    <button class="tool" id="muteBtn" aria-label="滨海配乐开关" title="滨海配乐开关">♪</button>
+    <span class="brand-pill">🌊 潮汐来信 · 中国石油大学（华东）</span>
+  </div>
+  <div id="iris"></div>
+  <div id="flash"></div>
+
+  <div class="overlay" id="start">
+    <h1>潮汐来信</h1>
+    <p>琴岛四年 · 一封乘着海风的校园长信<br><span style="font-size:.82em;opacity:.72">鼠标、空格、触摸、倾斜都会用到　·　内置离线滨海声景，建议开声</span></p>
+    <button class="cta" id="startBtn">启　程</button>
+  </div>
+
+  <div class="overlay" id="card">
+    <div class="paper">
+      <p id="cardL1">潮信已达。</p>
+      <p id="cardL2">谢谢你，迎着海风一直向前走！</p>
+      <p id="cardL3" style="opacity:.62;font-size:15px">—— 四年后 · 唐岛湾畔的石大人</p>
+      <div class="stamps" id="stampRow"></div>
+      <div class="note" id="noteBox">
+        <p class="note-q">写一句给毕业那天，或寄往大海的话</p>
+        <textarea id="noteText" maxlength="40" rows="2" placeholder="四十个字以内，折进海风纸飞机" aria-label="写给毕业那天的话"></textarea>
+        <div class="note-row">
+          <input id="noteName" maxlength="10" placeholder="署名（可不填）" aria-label="署名" autocomplete="off">
+          <button class="note-send" id="noteSend">折好，放飞</button>
+        </div>
+      </div>
+      <div class="row">
+        <button class="ghost" id="cardGuideBtn">校园档案</button>
+        <button class="ghost" id="cardMapBtn">山海地图</button>
+        <button class="cta" id="againBtn">再看一遍</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="debug"></div>
+<!-- INJECT_BUNDLE_SCRIPT -->
+</body>
+</html>

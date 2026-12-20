@@ -1,0 +1,11 @@
+# Local archives & backups (keep repository lightweight and clean)
+*.zip
+*.rar
+*.bak
+dist/
+submission/
+docs/*.docx
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
