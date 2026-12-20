@@ -57,12 +57,44 @@
   #flash { position:fixed; inset:0; z-index:7; background:#fff8ec; opacity:0; pointer-events:none; transition:opacity .9s; }
 
   .overlay { position:fixed; inset:0; z-index:8; display:flex; align-items:center; justify-content:center; }
-  #start { background:radial-gradient(ellipse at 50% 40%, rgba(24,54,88,.58), rgba(8,14,28,.92)); flex-direction:column; text-align:center; padding:6vw; }
+  /* 初始隐藏兜底 #start，开局直接呈现信封封面（#startBtn 仍保留供 sea-cover 移入信纸内部） */
+  #start { visibility:hidden; opacity:0; pointer-events:none; z-index:-1; flex-direction:column; text-align:center; padding:6vw; }
   #start h1 { font-weight:500; letter-spacing:.3em; font-size:clamp(24px,4.4vw,44px); margin:0 0 .4em; }
   #start p { opacity:.78; line-height:1.9; letter-spacing:.08em; font-size:clamp(13px,1.7vw,16px); margin:0 0 2em; }
   button.cta { font:inherit; color:var(--ink); background:var(--paper); border:none; border-radius:999px;
     padding:12px 30px; font-size:clamp(14px,1.9vw,17px); letter-spacing:.26em; cursor:pointer;
     box-shadow:0 0 0 3px rgba(255,255,255,.15), 0 10px 40px rgba(130,210,240,.25); }
+
+  /* 首字节即显的极速火漆信封首屏（脚本加载完成前零黑屏、零“启程”闪屏） */
+  #bootCover { position:fixed; inset:0; z-index:9; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    --W:min(86vw,600px,66vh); --H:calc(var(--W) / 1.5); color:#24324c;
+    font-family:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif;
+    background:radial-gradient(circle at 14% 8%,rgba(148,208,236,.92),rgba(148,208,236,0) 48%),
+      radial-gradient(ellipse at 82% 16%,#fffcf2 0%,rgba(255,250,238,0) 56%),
+      radial-gradient(ellipse at 50% 98%,rgba(94,166,204,.46),rgba(94,166,204,0) 52%),
+      linear-gradient(170deg,#cfe4ee 0%,#f5ecda 36%,#edd4ba 70%,#c9d5df 100%);
+    transition:opacity .45s ease; }
+  #bootCover.fade { opacity:0; pointer-events:none; }
+  #bootCover .bc-head { text-align:center; margin-bottom:clamp(14px,3.2vh,34px); }
+  #bootCover .bc-crest { display:inline-flex; align-items:center; gap:8px; padding:5px 18px; margin-bottom:10px; border-radius:999px;
+    background:rgba(14,32,56,.62); border:1px solid rgba(255,226,164,.55); font-size:11.5px; letter-spacing:.26em; color:#ffebc0; }
+  #bootCover .bc-kicker { font-size:clamp(11px,1.3vw,13px); letter-spacing:.32em; color:rgba(36,52,78,.78); }
+  #bootCover h1 { margin:.2em 0 .12em; font-weight:500; font-size:clamp(32px,5.4vw,58px); letter-spacing:.44em; text-indent:.44em; color:#1c314e; }
+  #bootCover .bc-env { position:relative; width:var(--W); height:var(--H); border-radius:4px; cursor:pointer;
+    background:linear-gradient(180deg,#f9f2e4,#efe3cc); box-shadow:0 24px 48px -18px rgba(42,60,82,.45),0 2px 5px rgba(42,60,82,.14);
+    animation:bcBob 6.8s ease-in-out infinite; }
+  @keyframes bcBob { 0%,100%{transform:translateY(0) rotate(-.5deg)} 50%{transform:translateY(-6px) rotate(.4deg)} }
+  #bootCover .bc-env svg { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  #bootCover .bc-twine { position:absolute; left:-2.5%; right:-2.5%; top:calc(57% - 2px); height:4px; border-radius:2px;
+    background:repeating-linear-gradient(62deg,#d6c098 0 3px,#b39870 3px 5px); box-shadow:0 1px 1.5px rgba(60,48,34,.28); }
+  #bootCover .bc-seal { position:absolute; left:50%; top:57%; width:calc(var(--W) * .155); aspect-ratio:1; border-radius:50%;
+    transform:translate(-50%,-50%); background:radial-gradient(circle at 36% 30%,#c6535d 0%,#9e303e 55%,#6e1b26 100%);
+    box-shadow:0 4px 10px rgba(56,22,28,.45), inset 0 0 0 4px rgba(171,56,70,.75), inset 0 0 0 5.5px rgba(255,212,210,.28); }
+  #bootCover .bc-addr { position:absolute; left:0; right:26%; top:69%; text-align:center;
+    font-family:"Kaiti SC","STKaiti","KaiTi","Songti SC",serif; font-size:max(15px,calc(var(--W) * .05)); letter-spacing:.18em; color:rgba(36,52,78,.86); }
+  #bootCover .bc-hint { margin-top:clamp(16px,3.2vh,32px); font-size:clamp(12px,1.5vw,14px); letter-spacing:.28em; color:rgba(36,52,78,.72);
+    animation:bcBreath 2.4s ease-in-out infinite; }
+  @keyframes bcBreath { 0%,100%{opacity:.55} 50%{opacity:1} }
 
   #card { display:none; background:radial-gradient(ellipse at 50% 48%, rgba(12,26,48,.34), rgba(5,12,26,.64)); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); }
   #card.show { display:flex; }
@@ -171,6 +203,24 @@
   </div>
   <div id="iris"></div>
   <div id="flash"></div>
+
+  <div id="bootCover" onclick="window.__bootSealClicked=true" aria-label="潮汐来信信封加载中">
+    <div class="bc-head">
+      <div class="bc-crest">✦ 中国石油大学（华东） · 惟真惟实 ✦</div>
+      <div class="bc-kicker">青岛山海校园　·　一封乘着海风的四年长信</div>
+      <h1>潮汐来信</h1>
+    </div>
+    <div class="bc-env">
+      <svg viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 0 L150 114 L300 0 Z" fill="#f3e8d4" stroke="rgba(120,130,126,.28)" stroke-width="1"/>
+        <path d="M0 200 L150 94 L300 200" fill="none" stroke="rgba(120,130,126,.26)" stroke-width="1"/>
+      </svg>
+      <div class="bc-addr">致　四年后看海的你</div>
+      <div class="bc-twine"></div>
+      <div class="bc-seal"></div>
+    </div>
+    <div class="bc-hint">海风寄信中 · 轻触火漆拆信</div>
+  </div>
 
   <div class="overlay" id="start">
     <h1>潮汐来信</h1>
@@ -12315,7 +12365,7 @@ void main() {
   const KAITI = '"Kaiti SC","STKaiti","KaiTi","BiauKai","Noto Serif CJK SC",serif';
 
   const COVER_CSS = [
-    '#cover{position:fixed;inset:0;z-index:8;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;',
+    '#cover{position:fixed;inset:0;z-index:9;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;',
     '--W:min(86vw,600px,66vh);--H:calc(var(--W) / 1.5);--LW:calc(var(--W) * .9);--LH:calc(var(--LW) * 1.38);',
     '--ink:#24324c;color:var(--ink);font-family:' + SERIF + ';transition:opacity 1.3s ease;',
     'background:radial-gradient(circle at 14% 8%,rgba(148,208,236,.92),rgba(148,208,236,0) 48%),',
@@ -12774,6 +12824,13 @@ void main() {
 
     document.body.appendChild(cover);
 
+    // 无缝移除首字节加载占位信封，保持零闪烁衔接
+    const bootCover = document.getElementById('bootCover');
+    if (bootCover) {
+      bootCover.classList.add('fade');
+      setTimeout(function () { bootCover.remove(); }, 420);
+    }
+
     const acts = cover.querySelector('.cv-acts');
     const recv = startEl.querySelector('.recv');
     if (recv) {
@@ -12896,6 +12953,12 @@ void main() {
     new MutationObserver(function () {
       if (startEl.style.display === 'none') dismiss();
     }).observe(startEl, { attributes: true, attributeFilter: ['style'] });
+
+    // 如果用户在脚本加载期间已轻触火漆信封，则挂载后自动无缝拆信
+    if (global.__bootSealClicked) {
+      global.__bootSealClicked = false;
+      setTimeout(openEnvelope, 80);
+    }
   };
 })(window);
 
@@ -13491,9 +13554,6 @@ const Zs=Math.PI/180;function A3({pos:n,pitchDeg:t,fovDeg:e,aspect:i=16/9}){cons
   });
 
   Tw(bd);
-  for (let i = 0; i < Uo.length; i++) {
-    try { pc.compile(Uo[i].scene, jn); } catch (_) {}
-  }
   if (qr.has("debug") && mf) mf.classList.add("show");
   cg();
   jw();
@@ -13588,6 +13648,14 @@ const Zs=Math.PI/180;function A3({pos:n,pitchDeg:t,fovDeg:e,aspect:i=16/9}){cons
     const firstBeat = Uo[0].beats[0];
     if (Uo[0].enterBeat) Uo[0].enterBeat(0);
     sg(firstBeat.shot, true);
+    // 封面信封已立刻呈现后再分帧预编译 WebGL 着色器，避免首屏卡顿
+    let _ci = 0;
+    (function _warmCompile(){
+      if (_ci >= Uo.length) return;
+      try { pc.compile(Uo[_ci].scene, jn); } catch (_) {}
+      _ci++;
+      if (_ci < Uo.length) setTimeout(_warmCompile, 45);
+    })();
   }
 
   // 暴露便捷调试接口（供评委与开发校验使用）

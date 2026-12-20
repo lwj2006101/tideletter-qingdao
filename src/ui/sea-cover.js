@@ -24,7 +24,7 @@
   const KAITI = '"Kaiti SC","STKaiti","KaiTi","BiauKai","Noto Serif CJK SC",serif';
 
   const COVER_CSS = [
-    '#cover{position:fixed;inset:0;z-index:8;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;',
+    '#cover{position:fixed;inset:0;z-index:9;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;',
     '--W:min(86vw,600px,66vh);--H:calc(var(--W) / 1.5);--LW:calc(var(--W) * .9);--LH:calc(var(--LW) * 1.38);',
     '--ink:#24324c;color:var(--ink);font-family:' + SERIF + ';transition:opacity 1.3s ease;',
     'background:radial-gradient(circle at 14% 8%,rgba(148,208,236,.92),rgba(148,208,236,0) 48%),',
@@ -483,6 +483,13 @@
 
     document.body.appendChild(cover);
 
+    // 无缝移除首字节加载占位信封，保持零闪烁衔接
+    const bootCover = document.getElementById('bootCover');
+    if (bootCover) {
+      bootCover.classList.add('fade');
+      setTimeout(function () { bootCover.remove(); }, 420);
+    }
+
     const acts = cover.querySelector('.cv-acts');
     const recv = startEl.querySelector('.recv');
     if (recv) {
@@ -605,5 +612,11 @@
     new MutationObserver(function () {
       if (startEl.style.display === 'none') dismiss();
     }).observe(startEl, { attributes: true, attributeFilter: ['style'] });
+
+    // 如果用户在脚本加载期间已轻触火漆信封，则挂载后自动无缝拆信
+    if (global.__bootSealClicked) {
+      global.__bootSealClicked = false;
+      setTimeout(openEnvelope, 80);
+    }
   };
 })(window);

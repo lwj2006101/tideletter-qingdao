@@ -183,9 +183,6 @@ const Zs=Math.PI/180;function A3({pos:n,pitchDeg:t,fovDeg:e,aspect:i=16/9}){cons
   });
 
   Tw(bd);
-  for (let i = 0; i < Uo.length; i++) {
-    try { pc.compile(Uo[i].scene, jn); } catch (_) {}
-  }
   if (qr.has("debug") && mf) mf.classList.add("show");
   cg();
   jw();
@@ -280,6 +277,14 @@ const Zs=Math.PI/180;function A3({pos:n,pitchDeg:t,fovDeg:e,aspect:i=16/9}){cons
     const firstBeat = Uo[0].beats[0];
     if (Uo[0].enterBeat) Uo[0].enterBeat(0);
     sg(firstBeat.shot, true);
+    // 封面信封已立刻呈现后再分帧预编译 WebGL 着色器，避免首屏卡顿
+    let _ci = 0;
+    (function _warmCompile(){
+      if (_ci >= Uo.length) return;
+      try { pc.compile(Uo[_ci].scene, jn); } catch (_) {}
+      _ci++;
+      if (_ci < Uo.length) setTimeout(_warmCompile, 45);
+    })();
   }
 
   // 暴露便捷调试接口（供评委与开发校验使用）
